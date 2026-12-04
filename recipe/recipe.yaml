@@ -4,7 +4,7 @@ context:
   version: "0.2.0"
   # NOTE: keep in sync with Bmad release Lucifer has in BMAD_RELEASE
   bmad_version: "20261023.0"
-  build: 1
+  build: 2
 
 recipe:
   name: lucifer
@@ -85,6 +85,12 @@ outputs:
         - export SETUPTOOLS_SCM_PRETEND_VERSION=${{ version }}
         - ${{ PYTHON }} -m pip install ./python -vv --no-deps --no-build-isolation
     requirements:
+      build:
+        # target_platform is noarch for this output, so the cross check is on host_platform
+        - if: build_platform != host_platform
+          then:
+            - python ${{ python_min }}.*
+            - cross-python_${{ host_platform }}
       host:
         - python ${{ python_min }}.*
         - pip
