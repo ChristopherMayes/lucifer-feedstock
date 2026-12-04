@@ -4,7 +4,7 @@ context:
   version: "0.2.0"
   # NOTE: keep in sync with Bmad release Lucifer has in BMAD_RELEASE
   bmad_version: "20261023.0"
-  build: 0
+  build: 1
 
 recipe:
   name: lucifer
