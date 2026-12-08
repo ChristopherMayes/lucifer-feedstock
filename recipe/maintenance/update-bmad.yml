@@ -2,6 +2,11 @@ name: Propose Lucifer rebuild against Bmad
 
 on:
   workflow_dispatch:
+    inputs:
+      preview:
+        description: Check for an update without pushing or opening a PR
+        type: boolean
+        default: true
   schedule:
     - cron: "27 9 * * *"
 
@@ -20,17 +25,26 @@ jobs:
       - name: Check published builds against the upstream recipe
         id: update
         run: |
+          cp recipe/maintenance/update-bmad.rb "$RUNNER_TEMP/update-bmad.rb"
           git fetch --depth=1 "https://github.com/$UPSTREAM.git" main
           git switch --detach FETCH_HEAD
           curl --fail --silent --show-error --retry 3 https://api.anaconda.org/package/conda-forge/bmad -o "$RUNNER_TEMP/bmad.json"
-          version=$(ruby recipe/maintenance/update-bmad.rb < "$RUNNER_TEMP/bmad.json")
+          if [[ -f recipe/maintenance/update-bmad.rb ]]; then
+            version=$(ruby recipe/maintenance/update-bmad.rb < "$RUNNER_TEMP/bmad.json")
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Setup has not landed on upstream main; preview only."
+            version=$(ruby "$RUNNER_TEMP/update-bmad.rb" < "$RUNNER_TEMP/bmad.json")
+          fi
+          if [[ -n "$version" ]]; then git diff -- recipe/recipe.yaml; else echo "Bmad pin is current."; fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Propose the rebuilt package
-        if: steps.update.outputs.version != ''
+        if: steps.update.outputs.ready == 'true' && steps.update.outputs.version != '' && (github.event_name == 'schedule' || !inputs.preview)
         env:
           GH_TOKEN: ${{ secrets.BMAD_PR_TOKEN }}
           VERSION: ${{ steps.update.outputs.version }}
         run: |
+          : "${GH_TOKEN:?Set the fork Actions secret BMAD_PR_TOKEN to enable upstream PRs}"
           branch="bot/bmad-$VERSION"
           # Leave an open update for maintainers to review, and do not reopen
           # a rejected candidate. A later published version can be tried.

@@ -14,7 +14,9 @@ Enable Actions and the scheduled workflow on the fork, and set its Actions varia
 to a credential allowed to read and create PRs on `conda-forge/lucifer-feedstock`
 (subject to organization approval). It is used by `gh` for PRs; Git pushes use
 the fork's own `GITHUB_TOKEN`. No token or scheduled write job is needed on the
-upstream feedstock. Use one fork; start with **Run workflow** to verify setup.
+upstream feedstock. Use one fork; start with **Run workflow** (preview enabled
+by default) to verify candidate selection without pushing or opening a PR.
+Until this setup lands on upstream `main`, scheduled runs also only preview.
 
 The daily check starts from upstream `main`. It selects the newest dated
 release with a `main`-label `nompi` package for linux-64, osx-64 and osx-arm64.
